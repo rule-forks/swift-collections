@@ -41,12 +41,12 @@ extension TreeDictionary: Swift.Collection {
 
     @inlinable
     internal func _index(_ rank: Int) -> Index {
-        Index(_stamp: _stamp, location: _trie.location(of: Tagged(Ordinal(UInt(rank)))))
+        Index(_stamp: _stamp, location: _valid(_trie.location(of: Tagged(Ordinal(UInt(rank))))))
     }
 
     @inlinable
     internal func _rank(_ i: Index) -> Int {
-        Int(bitPattern: _trie.position(at: i._location))
+        Int(bitPattern: _valid(_trie.position(at: i._location)))
     }
 
     @inlinable
@@ -70,7 +70,7 @@ extension TreeDictionary: Swift.Collection {
     public subscript(position: Index) -> Element {
         precondition(_isValid(position), "Invalid index")
         precondition(!position._location.isEnd, "Cannot get element at endIndex")
-        let element = _trie[location: position._location]
+        let element = _valid(_trie[location: position._location])
         return (element.key.base, element.value)
     }
 
@@ -78,7 +78,7 @@ extension TreeDictionary: Swift.Collection {
     public func formIndex(after i: inout Index) {
         precondition(_isValid(i), "Invalid index")
         precondition(!i._location.isEnd, "The end index has no successor")
-        i._location = _trie.location(after: i._location)
+        i._location = _valid(_trie.location(after: i._location))
     }
 
     @inlinable

@@ -42,12 +42,12 @@ extension TreeSet: Swift.Collection {
 
     @inlinable
     internal func _index(_ rank: Int) -> Index {
-        Index(_stamp: _stamp, location: _set.trie.location(of: Tagged(Ordinal(UInt(rank)))))
+        Index(_stamp: _stamp, location: _valid(_set.trie.location(of: Tagged(Ordinal(UInt(rank))))))
     }
 
     @inlinable
     internal func _rank(_ i: Index) -> Int {
-        Int(bitPattern: _set.trie.position(at: i._location))
+        Int(bitPattern: _valid(_set.trie.position(at: i._location)))
     }
 
     @inlinable
@@ -71,14 +71,14 @@ extension TreeSet: Swift.Collection {
     public subscript(position: Index) -> Element {
         precondition(_isValid(position), "Invalid index")
         precondition(!position._location.isEnd, "Cannot get element at endIndex")
-        return _set.trie[location: position._location].key.base
+        return _valid(_set.trie[location: position._location]).key.base
     }
 
     @inlinable
     public func formIndex(after i: inout Index) {
         precondition(_isValid(i), "Invalid index")
         precondition(!i._location.isEnd, "The end index has no successor")
-        i._location = _set.trie.location(after: i._location)
+        i._location = _valid(_set.trie.location(after: i._location))
     }
 
     @inlinable
