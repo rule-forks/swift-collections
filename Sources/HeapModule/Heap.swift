@@ -72,12 +72,12 @@ extension Heap {
 
     @inlinable
     public var min: Element? {
-        isEmpty ? nil : _base.value.min
+        _base.value.min
     }
 
     @inlinable
     public var max: Element? {
-        isEmpty ? nil : _base.value.max
+        _base.value.max
     }
 
     @inlinable
@@ -107,8 +107,10 @@ extension Heap {
     @inlinable
     @discardableResult
     public mutating func replaceMin(with replacement: Element) -> Element {
-        precondition(!isEmpty, "No element to replace")
-        return _base.value.replace(at: .front, with: replacement)
+        guard let replaced = _base.value.replace(at: .front, with: replacement) else {
+            preconditionFailure("No element to replace")
+        }
+        return replaced
     }
 
     @inlinable
@@ -121,8 +123,10 @@ extension Heap {
     @inlinable
     @discardableResult
     public mutating func replaceMax(with replacement: Element) -> Element {
-        precondition(!isEmpty, "No element to replace")
-        return _base.value.replace(at: .back, with: replacement)
+        guard let replaced = _base.value.replace(at: .back, with: replacement) else {
+            preconditionFailure("No element to replace")
+        }
+        return replaced
     }
 }
 
