@@ -118,7 +118,7 @@ extension RigidArray where Element: ~Copyable {
     public mutating func swapAt(_ i: Int, _ j: Int) {
         _checkItemIndex(i)
         _checkItemIndex(j)
-        _buffer.swap(at: Self._slot(i), with: Self._slot(j))
+        _ = _buffer.swap(at: Self._slot(i), with: Self._slot(j))
     }
 }
 

@@ -39,15 +39,19 @@ extension RigidArray where Element: ~Copyable {
     @inlinable
     @discardableResult
     public mutating func remove(at index: Int) -> Element {
-        _checkItemIndex(index)
-        return _buffer.remove(at: Self._slot(index))
+        guard index >= 0, let removed = _buffer.remove(at: Self._slot(index)) else {
+            preconditionFailure("Index out of bounds")
+        }
+        return removed
     }
 
     @inlinable
     @discardableResult
     public mutating func removeLast() -> Element {
-        precondition(!isEmpty, "Cannot remove last element from an empty array")
-        return _buffer.remove(from: .back)
+        guard let removed = _buffer.remove(from: .back) else {
+            preconditionFailure("Cannot remove last element from an empty array")
+        }
+        return removed
     }
 
     @inlinable
@@ -63,7 +67,7 @@ extension RigidArray where Element: ~Copyable {
     @discardableResult
     public mutating func removeSubrange(_ bounds: Range<Int>) -> Int {
         _checkValidBounds(bounds)
-        _buffer.remove(range: Self._slots(bounds))
+        _ = _buffer.remove(range: Self._slots(bounds))
         return bounds.lowerBound
     }
 

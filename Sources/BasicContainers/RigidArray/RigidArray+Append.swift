@@ -47,7 +47,7 @@ extension RigidArray where Element: ~Copyable {
         precondition(newItemCount >= 0, "Cannot add a negative number of items")
         precondition(freeCapacity >= newItemCount, "RigidArray capacity overflow")
         let start = count
-        try _buffer.append(
+        _ = try _buffer.append(
             addingCapacity: Self._total(newItemCount),
             initializingWith: initializer
         )

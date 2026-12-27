@@ -29,7 +29,7 @@ import Tagged
         @_lifetime(&self)
         public mutating func _consumeAll() -> InputSpan<Element> {
             let buffer = unsafe _items(in: indices)
-            unsafe _buffer.close(emptied: Self._slots(indices))
+            _ = unsafe _buffer.close(emptied: Self._slots(indices))
             let result = unsafe InputSpan(
                 buffer: buffer,
                 initializedCount: buffer.count
@@ -55,7 +55,7 @@ import Tagged
             consumer(&span)
             _ = consume span
 
-            unsafe _buffer.close(emptied: Self._slots(subrange))
+            _ = unsafe _buffer.close(emptied: Self._slots(subrange))
             return subrange.lowerBound
         }
 
@@ -133,7 +133,7 @@ import Tagged
             deinit {
                 unsafe self._remainder._deinitializeElements()
 
-                unsafe self._base._pointer.pointee._buffer.close(emptied: RigidArray._slots(_offsetRange))
+                _ = unsafe self._base._pointer.pointee._buffer.close(emptied: RigidArray._slots(_offsetRange))
             }
         }
     }

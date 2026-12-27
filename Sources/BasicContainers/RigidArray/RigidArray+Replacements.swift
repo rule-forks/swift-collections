@@ -52,7 +52,7 @@ extension RigidArray where Element: ~Copyable {
         initializingWith initializer: (inout OutputSpan<Element>) throws(E) -> Void
     ) throws(E) -> Range<Int> {
         let kept = count &- subrange.count
-        try _buffer.replace(
+        _ = try _buffer.replace(
             range: Self._slots(subrange),
             upTo: Self._total(newItemCount),
             initializingWith: initializer
