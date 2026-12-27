@@ -47,6 +47,12 @@ package struct _UnsafeDequeHandle<Element: ~Copyable>: ~Copyable {
     }
 }
 
+@inlinable
+@inline(__always)
+internal func _checked(_ isDone: Bool) {
+    precondition(isDone, "Index or count out of range")
+}
+
 extension _UnsafeDequeHandle: Sendable where Element: Sendable & ~Copyable {}
 
 extension _UnsafeDequeHandle where Element: ~Copyable {
@@ -231,13 +237,13 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
 
     @inlinable
     internal mutating func rotate(toStartAtOffset newStart: Int) {
-        _ring.rotate(to: Self._index(newStart))
+        _checked(_ring.rotate(to: Self._index(newStart)))
     }
 
     @unsafe
     @inlinable
     internal mutating func closeGap(offsets: Range<Int>) {
-        unsafe _ring.close(emptied: Self._range(offsets))
+        unsafe _checked(_ring.close(emptied: Self._range(offsets)))
     }
 }
 
@@ -257,7 +263,8 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
         if offset == 0 {
             _ = _ring.push(element, to: .front)
         } else {
-            _ = _ring.insert(element, at: Self._index(offset))
+            let refused = _ring.insert(element, at: Self._index(offset))
+            _checked(refused == nil)
         }
         return offset
     }
@@ -268,7 +275,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
         initializingWith body: (inout OutputSpan<Element>) throws(E) -> Void
     ) throws(E) -> Range<Int> {
         let oldCount = count
-        try _ring.append(upTo: Self._count(newItemCount), initializingWith: body)
+        _checked(try _ring.append(upTo: Self._count(newItemCount), initializingWith: body))
         return oldCount..<count
     }
 
@@ -278,7 +285,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
         initializingWith body: (inout OutputSpan<Element>) throws(E) -> Void
     ) throws(E) -> Range<Int> {
         let oldCount = count
-        try _ring.prepend(upTo: Self._count(newItemCount), initializingWith: body)
+        _checked(try _ring.prepend(upTo: Self._count(newItemCount), initializingWith: body))
         return 0..<count - oldCount
     }
 
@@ -302,10 +309,12 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
         initializingWith body: (inout OutputSpan<Element>) throws(E) -> Void
     ) throws(E) -> Range<Int> {
         let kept = count - subrange.count
-        try _ring.replace(
-            range: Self._range(subrange),
-            upTo: Self._count(newItemCount),
-            initializingWith: body
+        _checked(
+            try _ring.replace(
+                range: Self._range(subrange),
+                upTo: Self._count(newItemCount),
+                initializingWith: body
+            )
         )
         return subrange.lowerBound..<subrange.lowerBound + count - kept
     }
@@ -440,23 +449,36 @@ extension OutputSpan {
 extension _UnsafeDequeHandle where Element: ~Copyable {
     @inlinable
     internal mutating func uncheckedRemove(at offset: Int) -> Element {
-        _ring.remove(at: Self._index(offset))
+        guard let element = _ring.remove(at: Self._index(offset)) else {
+            preconditionFailure("Index out of range")
+        }
+        return element
     }
 
     @inlinable
-    internal mutating func uncheckedRemoveFirst() -> Element { _ring.pop(from: .front) }
+    internal mutating func uncheckedRemoveFirst() -> Element {
+        guard let element = _ring.pop(from: .front) else {
+            preconditionFailure("Cannot remove an element from an empty deque")
+        }
+        return element
+    }
 
     @inlinable
-    internal mutating func uncheckedRemoveLast() -> Element { _ring.pop(from: .back) }
+    internal mutating func uncheckedRemoveLast() -> Element {
+        guard let element = _ring.pop(from: .back) else {
+            preconditionFailure("Cannot remove an element from an empty deque")
+        }
+        return element
+    }
 
     @inlinable
     internal mutating func uncheckedRemoveFirst(_ n: Int) {
-        _ring.remove(range: Self._range(0..<n))
+        _checked(_ring.remove(range: Self._range(0..<n)))
     }
 
     @inlinable
     internal mutating func uncheckedRemoveLast(_ n: Int) {
-        _ring.remove(range: Self._range(count - n..<count))
+        _checked(_ring.remove(range: Self._range(count - n..<count)))
     }
 
     @inlinable
@@ -467,7 +489,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
 
     @inlinable
     internal mutating func uncheckedRemove(offsets: Range<Int>) -> Int {
-        _ring.remove(range: Self._range(offsets))
+        _checked(_ring.remove(range: Self._range(offsets)))
         return offsets.lowerBound
     }
 }
