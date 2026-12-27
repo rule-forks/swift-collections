@@ -27,8 +27,10 @@ public struct TrailingPadding<Header: ~Copyable>: ~Copyable {
     public init(consuming pointer: UnsafeMutablePointer<Header>) {
         unsafe _base = Storage<Memory.Heap>.Headed(
             adopting: Memory.Heap(
-                adopting: UnsafeMutableRawPointer(pointer),
-                capacity: Memory.Address.Count(UInt(MemoryLayout<Header>.size))
+                adopting: UnsafeMutableRawBufferPointer(
+                    start: pointer,
+                    count: MemoryLayout<Header>.size
+                )
             ),
             count: .zero
         )
@@ -67,7 +69,7 @@ extension TrailingPadding where Header: ~Copyable {
         _ body: (UnsafeMutablePointer<Header>) throws(E) -> R
     ) throws(E) -> R {
         return unsafe try body(
-            UnsafeMutableRawPointer(_base.base).assumingMemoryBound(to: Header.self)
+            UnsafeMutableRawPointer(unchecked: _base.base).assumingMemoryBound(to: Header.self)
         )
     }
 

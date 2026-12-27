@@ -98,12 +98,13 @@ extension _Members: Swift::RandomAccessCollection {
     internal subscript(position: Int) -> Element {
         get {
             precondition(position >= 0 && position < endIndex, "Index out of range")
-            return _storage.members[Self._position(position)]
+            return _storage.members[unchecked: Self._position(position)]
         }
         set {
-            precondition(position >= 0 && position < endIndex, "Index out of range")
             unshare()
-            _ = _storage.members.replace(at: Self._position(position), with: newValue)
+            guard _storage.members.replace(at: Self._position(position), with: newValue) != nil else {
+                preconditionFailure("Index out of range, or the new member is not equal to the old one")
+            }
         }
     }
 
@@ -155,8 +156,10 @@ extension _Members {
     @discardableResult
     internal mutating func remove(at offset: Int) -> Element {
         unshare()
-        precondition(offset >= 0 && offset < endIndex, "Index out of range")
-        return _storage.members.remove(at: Self._position(offset))
+        guard let member = _storage.members.remove(at: Self._position(offset)) else {
+            preconditionFailure("Index out of range")
+        }
+        return member
     }
 
     @inlinable
@@ -168,8 +171,11 @@ extension _Members {
     @inlinable
     internal mutating func removeSubrange(_ bounds: Range<Int>) {
         unshare()
-        precondition(bounds.lowerBound >= 0 && bounds.upperBound <= endIndex, "Index out of range")
-        _storage.members.remove(in: Self._position(bounds.lowerBound)..<Self._position(bounds.upperBound))
+        precondition(bounds.lowerBound >= 0, "Index out of range")
+        let positions = Self._position(bounds.lowerBound)..<Self._position(bounds.upperBound)
+        guard _storage.members.remove(in: positions) else {
+            preconditionFailure("Index out of range")
+        }
     }
 
     @inlinable
@@ -180,8 +186,9 @@ extension _Members {
     @inlinable
     internal mutating func swapAt(_ i: Int, _ j: Int) {
         unshare()
-        precondition(i >= 0 && i < endIndex && j >= 0 && j < endIndex, "Index out of range")
-        _storage.members.swap(at: Self._position(i), with: Self._position(j))
+        guard _storage.members.swap(at: Self._position(i), with: Self._position(j)) else {
+            preconditionFailure("Index out of range")
+        }
     }
 
     @inlinable

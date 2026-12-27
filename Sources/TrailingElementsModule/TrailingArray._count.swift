@@ -25,7 +25,7 @@ extension TrailingArray where Header: ~Copyable {
 
     @inlinable
     internal var _headerAddress: UnsafeMutablePointer<Header> {
-        unsafe UnsafeMutableRawPointer(_base.base).assumingMemoryBound(to: Header.self)
+        unsafe UnsafeMutableRawPointer(unchecked: _base.base).assumingMemoryBound(to: Header.self)
     }
 
     @inlinable
