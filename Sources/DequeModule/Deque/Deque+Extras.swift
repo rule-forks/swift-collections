@@ -52,13 +52,13 @@ extension Deque {
     @inlinable
     public mutating func popFirst() -> Element? {
         guard !isEmpty else { return nil }
-        return _storage.value.popFirst()
+        return _box?.value.popFirst()
     }
 
     @inlinable
     public mutating func prepend(_ newElement: Element) {
         _makeRoom(for: 1)
-        _storage.value.prepend(newElement)
+        _box?.value.prepend(newElement)
     }
 
     @inlinable
@@ -69,6 +69,12 @@ extension Deque {
     @inlinable
     public mutating func prepend(contentsOf newElements: some Swift.Sequence<Element>) {
         _makeRoom(for: newElements.underestimatedCount)
-        _storage.value.prepend(copying: newElements)
+        if _box == nil {
+            var storage = UniqueDeque<Element>()
+            storage.prepend(copying: newElements)
+            self = Self(_storage: storage)
+        } else {
+            _box?.value.prepend(copying: newElements)
+        }
     }
 }

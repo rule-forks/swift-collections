@@ -56,7 +56,8 @@ extension Deque: Swift.Sequence {
 
         @inlinable
         internal mutating func _startNextRun() {
-            let run = unsafe _base._storage.value._storage._handle._runs(forOffsets: _offset..<_base.count).first
+            guard let box = _base._box else { return }
+            let run = unsafe box.value._storage._handle._runs(forOffsets: _offset..<_base.count).first
             unsafe _cursor = UnsafePointer(run.baseAddress)
             _remaining = run.count
             _offset += run.count
@@ -80,7 +81,7 @@ extension Deque: Swift.Sequence {
     public __consuming func _copyContents(
         initializing target: UnsafeMutableBufferPointer<Element>
     ) -> (Iterator, UnsafeMutableBufferPointer<Element>.Index) {
-        let copied = unsafe _storage.value._storage._handle.copyPrefix(into: target)
+        let copied = unsafe _box?.value._storage._handle.copyPrefix(into: target) ?? 0
         return (Iterator(_base: self, from: copied), copied)
     }
 
@@ -89,7 +90,11 @@ extension Deque: Swift.Sequence {
     public func withContiguousStorageIfAvailable<R>(
         _ body: (UnsafeBufferPointer<Element>) throws -> R
     ) rethrows -> R? {
-        unsafe try _storage.value._storage._handle.withContiguousElements(body)
+        if let box = _box {
+            return unsafe try box.value._storage._handle.withContiguousElements(body)
+        }
+        let empty = UniqueDeque<Element>()
+        return unsafe try empty._storage._handle.withContiguousElements(body)
     }
 }
 
@@ -104,7 +109,7 @@ extension Deque: RandomAccessCollection {
 
     @inlinable
     @inline(__always)
-    public var count: Int { _storage.value.count }
+    public var count: Int { _box?.value.count ?? 0 }
 
     @inlinable
     @inline(__always)
@@ -153,9 +158,16 @@ extension Deque: RandomAccessCollection {
 
     @inlinable
     public subscript(index: Int) -> Element {
-        get { _storage.value[index] }
+        get {
+            guard let box = _box else { preconditionFailure("Index out of bounds") }
+            return box.value[index]
+        }
         @inline(__always)
-        _modify { yield &_storage.value[index] }
+        _modify {
+            guard var box = _box.take() else { preconditionFailure("Index out of bounds") }
+            defer { _box = box }
+            yield &box.value[index]
+        }
     }
 
     @inlinable
@@ -174,7 +186,8 @@ extension Deque: RandomAccessCollection {
 extension Deque: MutableCollection {
     @inlinable
     public mutating func swapAt(_ i: Int, _ j: Int) {
-        _storage.value.swapAt(i, j)
+        precondition(_box != nil, "Index out of bounds")
+        _box?.value.swapAt(i, j)
     }
 
     @inlinable
@@ -182,7 +195,11 @@ extension Deque: MutableCollection {
     public mutating func withContiguousMutableStorageIfAvailable<R>(
         _ body: (inout UnsafeMutableBufferPointer<Element>) throws -> R
     ) rethrows -> R? {
-        unsafe try _storage.value._storage._handle.withContiguousMutableElements(body)
+        if _box != nil {
+            return unsafe try _box?.value._storage._handle.withContiguousMutableElements(body)
+        }
+        var empty = UniqueDeque<Element>()
+        return unsafe try empty._storage._handle.withContiguousMutableElements(body)
     }
 
     @inlinable
@@ -202,10 +219,14 @@ extension Deque: RangeReplaceableCollection {
 
     @inlinable
     public mutating func reserveCapacity(_ minimumCapacity: Int) {
-        if _storage.isUnique || _storage.value.capacity >= minimumCapacity {
-            _storage.value.reserveCapacity(minimumCapacity)
-        } else {
-            self = Self(_storage: _storage.value.clone(capacity: minimumCapacity))
+        if _box == nil {
+            if minimumCapacity > 0 {
+                self = Self(minimumCapacity: minimumCapacity)
+            }
+        } else if _box?.isUnique == true || capacity >= minimumCapacity {
+            _box?.value.reserveCapacity(minimumCapacity)
+        } else if let box = _box {
+            self = Self(_storage: box.value.clone(capacity: minimumCapacity))
         }
     }
 
@@ -217,7 +238,7 @@ extension Deque: RangeReplaceableCollection {
         precondition(subrange.lowerBound >= 0 && subrange.upperBound <= count, "Index range out of bounds")
         let newCount = newElements.count
         _makeRoom(for: Swift.max(0, newCount - subrange.count))
-        _ = _storage.value._replaceSubrange(subrange, copyingCollection: newElements, newCount: newCount)
+        _ = _box?.value._replaceSubrange(subrange, copyingCollection: newElements, newCount: newCount)
     }
 
     @inlinable
@@ -242,13 +263,19 @@ extension Deque: RangeReplaceableCollection {
     @inlinable
     public mutating func append(_ newElement: Element) {
         _makeRoom(for: 1)
-        _storage.value.append(newElement)
+        _box?.value.append(newElement)
     }
 
     @inlinable
     public mutating func append(contentsOf newElements: some Swift.Sequence<Element>) {
         _makeRoom(for: newElements.underestimatedCount)
-        _storage.value.append(copying: newElements)
+        if _box == nil {
+            var storage = UniqueDeque<Element>()
+            storage.append(copying: newElements)
+            self = Self(_storage: storage)
+        } else {
+            _box?.value.append(copying: newElements)
+        }
     }
 
     @inlinable
@@ -260,7 +287,7 @@ extension Deque: RangeReplaceableCollection {
     public mutating func insert(_ newElement: Element, at index: Int) {
         precondition(index >= 0 && index <= count, "Index out of bounds")
         _makeRoom(for: 1)
-        _storage.value.insert(newElement, at: index)
+        _box?.value.insert(newElement, at: index)
     }
 
     @inlinable
@@ -268,29 +295,40 @@ extension Deque: RangeReplaceableCollection {
         precondition(index >= 0 && index <= count, "Index out of bounds")
         let newCount = newElements.count
         _makeRoom(for: newCount)
-        _ = _storage.value._insertCollection(at: index, copying: newElements, newCount: newCount)
+        _ = _box?.value._insertCollection(at: index, copying: newElements, newCount: newCount)
     }
 
     @inlinable
     @discardableResult
     public mutating func remove(at index: Int) -> Element {
-        _storage.value.remove(at: index)
+        guard let element = _box?.value.remove(at: index) else { preconditionFailure("Index out of bounds") }
+        return element
     }
 
     @inlinable
     public mutating func removeSubrange(_ bounds: Range<Int>) {
-        _storage.value.removeSubrange(bounds)
+        guard _box != nil else {
+            precondition(bounds.lowerBound == 0 && bounds.upperBound == 0, "Index range out of bounds")
+            return
+        }
+        precondition(_box != nil || bounds == 0..<0, "Index range out of bounds")
+        _box?.value.removeSubrange(bounds)
     }
 
     @inlinable
     public mutating func _customRemoveLast() -> Element? {
         precondition(!isEmpty, "Cannot remove last element of an empty Deque")
-        return _storage.value.removeLast()
+        return _box?.value.removeLast()
     }
 
     @inlinable
     public mutating func _customRemoveLast(_ n: Int) -> Bool {
-        _storage.value.removeLast(n)
+        guard _box != nil else {
+            precondition(n == 0, "Count out of range")
+            return true
+        }
+        precondition(_box != nil || n == 0, "Count out of range")
+        _box?.value.removeLast(n)
         return true
     }
 
@@ -298,18 +336,24 @@ extension Deque: RangeReplaceableCollection {
     @discardableResult
     public mutating func removeFirst() -> Element {
         precondition(!isEmpty, "Cannot remove first element of an empty Deque")
-        return _storage.value.removeFirst()
+        guard let element = _box?.value.removeFirst() else { preconditionFailure("Cannot remove from empty Deque") }
+        return element
     }
 
     @inlinable
     public mutating func removeFirst(_ n: Int) {
-        _storage.value.removeFirst(n)
+        guard _box != nil else {
+            precondition(n == 0, "Count out of range")
+            return
+        }
+        precondition(_box != nil || n == 0, "Count out of range")
+        _box?.value.removeFirst(n)
     }
 
     @inlinable
     public mutating func removeAll(keepingCapacity keepCapacity: Bool = false) {
         if keepCapacity {
-            _storage.value.removeAll()
+            _box?.value.removeAll()
         } else {
             self = Deque()
         }

@@ -18,11 +18,15 @@ public import Ownership
 @frozen
 public struct Deque<Element> {
     @usableFromInline
-    internal var _storage: Ownership.Box<UniqueDeque<Element>>
+    internal var _box: Ownership.Box<UniqueDeque<Element>>?
 
     @inlinable
     internal init(_storage: consuming UniqueDeque<Element>) {
-        self._storage = Ownership.Box(deque: _storage)
+        if _storage.capacity == 0 {
+            self._box = nil
+        } else {
+            self._box = Ownership.Box(deque: _storage)
+        }
     }
 
     @inlinable
@@ -49,14 +53,28 @@ extension UniqueDeque {
 
 extension Deque {
     @inlinable
+    internal var capacity: Int { _box?.value.capacity ?? 0 }
+
+    @inlinable
     internal mutating func _makeRoom(for newCount: Int) {
-        if _storage.isUnique {
-            _storage.value._ensureFreeCapacity(newCount)
-        } else if _storage.value.freeCapacity >= newCount {
-            _storage.unshare()
-        } else {
-            let capacity = _storage.value._grow(freeCapacity: newCount)
-            self = Self(_storage: _storage.value.clone(capacity: capacity))
+        switch _box?.isUnique {
+        case nil:
+            if newCount > 0 {
+                self = Self(minimumCapacity: newCount)
+            }
+
+        case true?:
+            _box?.value._ensureFreeCapacity(newCount)
+
+        case false?:
+            if let box = _box {
+                if box.value.freeCapacity >= newCount {
+                    _box?.unshare()
+                } else {
+                    let capacity = box.value._grow(freeCapacity: newCount)
+                    self = Self(_storage: box.value.clone(capacity: capacity))
+                }
+            }
         }
     }
 }

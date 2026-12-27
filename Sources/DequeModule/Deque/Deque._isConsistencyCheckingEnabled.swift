@@ -23,12 +23,12 @@ extension Deque {
 
     @usableFromInline
     package var _capacity: Int {
-        _storage.value.capacity
+        capacity
     }
 
     @usableFromInline
     package var _startSlot: Int {
-        _storage.value._storage._startSlot
+        _box?.value._storage._startSlot ?? 0
     }
 
     @usableFromInline

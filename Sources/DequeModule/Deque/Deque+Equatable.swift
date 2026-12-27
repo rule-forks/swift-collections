@@ -23,7 +23,7 @@ extension Deque: Equatable where Element: Equatable {
             return false
         }
 
-        if lhsCount == 0 || left._storage.identity == right._storage.identity {
+        if lhsCount == 0 || left._box?.identity == right._box?.identity {
             return true
         }
 
