@@ -43,6 +43,12 @@ extension TrailingAllocation: Memory.Region {
         unsafe Memory.Address(_header)
     }
 
+    @unsafe
+    @inlinable
+    internal var pointer: UnsafeMutableRawPointer {
+        unsafe _header
+    }
+
     @inlinable
     internal var capacity: Memory.Address.Count {
         Memory.Address.Count(UInt(Int.max))
