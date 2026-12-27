@@ -38,7 +38,10 @@ package struct _UnsafeDequeHandle<Element: ~Copyable>: ~Copyable {
     @inlinable
     internal init(capacity: Int, startSlot: Int = 0) {
         precondition(capacity >= 0, "The capacity cannot be negative")
-        self._ring = Ring(minimumCapacity: Self._count(capacity), head: Self._index(startSlot))
+        guard let ring = Ring(minimumCapacity: Self._count(capacity), head: Self._index(startSlot)) else {
+            preconditionFailure("The start slot is outside the capacity")
+        }
+        self._ring = ring
     }
 
     @inlinable
