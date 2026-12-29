@@ -208,6 +208,7 @@ let package = Package(
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Hash Table", package: "hash-table"),
                 .product(name: "Hash Table Indexed", package: "hash-table"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Memory", package: "memory"),

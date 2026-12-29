@@ -1,6 +1,7 @@
 import Buffer
 public import Buffer_Linear
 public import Cardinal
+public import Hash_Table
 public import Hash_Table_Indexed
 public import Index
 public import Memory
@@ -32,9 +33,13 @@ internal struct _Members<Element: Swift::Hashable> {
 
     @inlinable
     internal init(minimumCapacity: Int = 0) {
-        self._storage = _Storage(
-            _Base(minimumCapacity: Self._size(Swift.max(minimumCapacity, 0)))
-        )
+        do {
+            self._storage = _Storage(
+                _Base(minimumCapacity: try .init(Self._size(Swift.max(minimumCapacity, 0))))
+            )
+        } catch {
+            preconditionFailure("a set of this capacity does not fit in memory")
+        }
     }
 
     @inlinable
@@ -136,7 +141,11 @@ extension _Members {
     @inlinable
     internal mutating func reserveCapacity(_ minimumCapacity: Int) {
         unshare()
-        _storage.members.reserve(minimum: Self._size(Swift.max(minimumCapacity, 0)))
+        do {
+            _storage.members.reserve(minimum: try .init(Self._size(Swift.max(minimumCapacity, 0))))
+        } catch {
+            preconditionFailure("a set of this capacity does not fit in memory")
+        }
     }
 
     @inlinable
