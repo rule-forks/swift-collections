@@ -57,12 +57,22 @@ extension Heap {
 
     @inlinable
     public init(minimumCapacity: Int) {
-        self.init(_base: Base(minimumCapacity: Index<Element>.Count(UInt(minimumCapacity))))
+        let count = Index<Element>.Count(UInt(minimumCapacity))
+        do {
+            self.init(_base: Base(minimumCapacity: try .init(count)))
+        } catch {
+            preconditionFailure("a heap of this capacity does not fit in memory")
+        }
     }
 
     @inlinable
     public mutating func reserveCapacity(_ minimumCapacity: Int) {
-        _base.value.reserve(minimum: Index<Element>.Count(UInt(minimumCapacity)))
+        let count = Index<Element>.Count(UInt(minimumCapacity))
+        do {
+            _base.value.reserve(minimum: try .init(count))
+        } catch {
+            preconditionFailure("a heap of this capacity does not fit in memory")
+        }
     }
 
     @inlinable
