@@ -94,6 +94,13 @@ let package = Package(
                 .target(name: "_CollectionsTestSupport"),
             ]
         ),
+        .testTarget(
+            name: "BasicContainers Fork Tests",
+            dependencies: [
+                .target(name: "BasicContainers")
+            ],
+            path: "Fork Tests/BasicContainers"
+        ),
         .target(
             name: "BitCollections",
             dependencies: [
@@ -150,6 +157,13 @@ let package = Package(
                 .target(name: "DequeModule"),
                 .target(name: "_CollectionsTestSupport"),
             ]
+        ),
+        .testTarget(
+            name: "DequeModule Fork Tests",
+            dependencies: [
+                .target(name: "DequeModule")
+            ],
+            path: "Fork Tests/DequeModule"
         ),
         .target(
             name: "HashTreeCollections",

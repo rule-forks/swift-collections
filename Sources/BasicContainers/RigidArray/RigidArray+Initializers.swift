@@ -32,7 +32,7 @@ extension RigidArray where Element: ~Copyable {
     @inlinable
     public init(capacity: Int) {
         precondition(capacity >= 0, "Array capacity must be nonnegative")
-        self.init(_buffer: _Buffer(minimumCapacity: Self._total(capacity)))
+        self.init(_buffer: _Buffer(minimumCapacity: Self._capacity(capacity)))
     }
 }
 

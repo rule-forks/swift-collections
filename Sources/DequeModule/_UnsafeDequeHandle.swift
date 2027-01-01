@@ -38,7 +38,7 @@ package struct _UnsafeDequeHandle<Element: ~Copyable>: ~Copyable {
     @inlinable
     internal init(capacity: Int, startSlot: Int = 0) {
         precondition(capacity >= 0, "The capacity cannot be negative")
-        guard let ring = Ring(minimumCapacity: Self._count(capacity), head: Self._index(startSlot)) else {
+        guard let ring = Ring(minimumCapacity: Self._capacity(capacity), head: Self._index(startSlot)) else {
             preconditionFailure("The start slot is outside the capacity")
         }
         self._ring = ring
@@ -69,6 +69,15 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
     @inline(__always)
     internal static func _count(_ count: Int) -> Index<Element>.Count {
         Index<Element>.Count(UInt(bitPattern: count))
+    }
+
+    @inlinable
+    package static func _capacity(_ count: Int) -> Capacity {
+        do throws(__StorageContiguousError) {
+            return try Capacity(_count(count))
+        } catch {
+            preconditionFailure("A deque of this capacity does not fit in the address space")
+        }
     }
 
     @inlinable
@@ -216,7 +225,7 @@ extension _UnsafeDequeHandle {
     @inlinable
     internal func allocateCopy(capacity: Int) -> Self {
         precondition(capacity >= count)
-        return Self(_ring: _ring.clone(capacity: Self._count(capacity)))
+        return Self(_ring: _ring.clone(capacity: Self._capacity(capacity)))
     }
 }
 
@@ -225,7 +234,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
     internal mutating func reallocate(capacity newCapacity: Int) {
         let newCapacity = Swift.max(newCapacity, count)
         guard newCapacity != capacity else { return }
-        _ring.reallocate(capacity: Self._count(newCapacity))
+        _ring.reallocate(capacity: Self._capacity(newCapacity))
     }
 
     @inlinable
@@ -500,4 +509,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
 extension _UnsafeDequeHandle where Element: ~Copyable {
     @usableFromInline
     package typealias Ring = Buffer<Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Element>>.Ring.Bounded
+
+    @usableFromInline
+    package typealias Capacity = Storage<Memory.Allocator<Memory.Small<0>>>.Contiguous<Element>.Capacity
 }

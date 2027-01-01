@@ -52,6 +52,15 @@ extension RigidArray where Element: ~Copyable {
     }
 
     @inlinable
+    package static func _capacity(_ count: Int) -> __StorageContiguousCapacity<Element> {
+        do throws(__StorageContiguousError) {
+            return try __StorageContiguousCapacity<Element>(_total(count))
+        } catch {
+            preconditionFailure("An array of this capacity does not fit in the address space")
+        }
+    }
+
+    @inlinable
     @inline(__always)
     internal static func _slots(_ offsets: Range<Int>) -> Range<Index::Index<Element>> {
         _slot(offsets.lowerBound)..<_slot(offsets.upperBound)
@@ -113,7 +122,7 @@ extension RigidArray where Element: ~Copyable {
     public mutating func setCapacity(_ newCapacity: Int) {
         let newCapacity = Swift.max(newCapacity, count)
         guard newCapacity != capacity else { return }
-        _buffer.reallocate(capacity: Self._total(newCapacity))
+        _buffer.reallocate(capacity: Self._capacity(newCapacity))
     }
 
     @inlinable
@@ -132,7 +141,7 @@ extension RigidArray {
     @inlinable
     public func clone(capacity: Int) -> Self {
         precondition(capacity >= count, "RigidArray capacity overflow")
-        return RigidArray(_buffer: _buffer.clone(capacity: Self._total(capacity)))
+        return RigidArray(_buffer: _buffer.clone(capacity: Self._capacity(capacity)))
     }
 }
 
